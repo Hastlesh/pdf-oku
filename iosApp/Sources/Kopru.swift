@@ -16,9 +16,14 @@ final class Kopru: NSObject, IosKopru, UIDocumentPickerDelegate, PHPickerViewCon
     static let paylasilan = Kopru()
     static let gosterim = ProcessInfo.processInfo.environment["PDF_GOSTERIM"] == "1"
 
-    // Reklam: AdMob "PDF Oku iOS" açılınca gerçek kimlikler. Şimdilik Google'ın test birimleri.
+    // Reklam: AdMob "PDF Oku iOS" (~9174166796). Deneme (Debug) derlemesinde Google'ın test birimleri.
+    #if DEBUG
     private let seritBirimi = "ca-app-pub-3940256099942544/2435281174"
     private let gecisBirimi = "ca-app-pub-3940256099942544/4411468910"
+    #else
+    private let seritBirimi = "ca-app-pub-6396011409934303/6548003454"
+    private let gecisBirimi = "ca-app-pub-6396011409934303/2117803856"
+    #endif
     private var reklamBasladi = false
     private var gecis: GADInterstitialAd?
     private var sonGecis = Date.distantPast

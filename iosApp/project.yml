@@ -58,8 +58,8 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.plain-text]
-        # Google Mobile Ads: şimdilik Google'ın TEST uygulama kimliği
-        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
+        # Google Mobile Ads: AdMob "PDF Oku iOS" (birimler Kopru.swift'te; Debug'da test birimleri)
+        GADApplicationIdentifier: ca-app-pub-6396011409934303~9174166796
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
     settings:
