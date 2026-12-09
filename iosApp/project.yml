@@ -1,0 +1,82 @@
+# iPhone uygulaması — Xcode projesi bu dosyadan üretilir (Mac'te / bulut Mac'te: xcodegen generate)
+name: PdfOku
+options:
+  bundleIdPrefix: com.celikgames
+  deploymentTarget:
+    iOS: "16.4"
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads
+    majorVersion: 11.0.0
+targets:
+  PdfOku:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    dependencies:
+      - package: GoogleMobileAds
+      - sdk: PDFKit.framework
+      - sdk: PhotosUI.framework
+      - sdk: Vision.framework
+      - sdk: VisionKit.framework
+      - sdk: QuickLook.framework
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: PDF Oku
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        CADisableMinimumFrameDurationOnPhone: true
+        NSCameraUsageDescription: "Belgelerini kamerayla tarayıp PDF'e çevirmek için kullanılır. Fotoğraflar yalnızca telefonunda işlenir."
+        NSUserTrackingUsageDescription: "Reklamların sana daha uygun olması için kullanılır. İzin vermesen de uygulamanın tamamı ücretsiz çalışır."
+        # Belgeler "Dosyalar" uygulamasında "PDF Oku" klasörü olarak görünür
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: false
+        # Başka uygulamalarda "Birlikte aç / Paylaş → PDF Oku"
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: PDF
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.adobe.pdf]
+          - CFBundleTypeName: Word
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [org.openxmlformats.wordprocessingml.document, com.microsoft.word.doc, public.rtf, org.oasis-open.opendocument.text]
+          - CFBundleTypeName: Excel
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [org.openxmlformats.spreadsheetml.sheet, com.microsoft.excel.xls, public.comma-separated-values-text, org.oasis-open.opendocument.spreadsheet]
+          - CFBundleTypeName: PowerPoint
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [org.openxmlformats.presentationml.presentation, com.microsoft.powerpoint.ppt, org.oasis-open.opendocument.presentation]
+          - CFBundleTypeName: Metin
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.plain-text]
+        # Google Mobile Ads: şimdilik Google'ın TEST uygulama kimliği
+        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
+        SKAdNetworkItems:
+          - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.celikgames.pdfoku
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        OTHER_LDFLAGS: [-framework, ComposeApp, -ObjC]
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+      configs:
+        Release:
+          PROVISIONING_PROFILE_SPECIFIER: $(PROFIL_UYGULAMA)
+    preBuildScripts:
+      - name: Kotlin çerçevesini derle
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :composeApp:embedAndSignAppleFrameworkForXcode
+        basedOnDependencyAnalysis: false

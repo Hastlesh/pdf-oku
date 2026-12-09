@@ -1,0 +1,51 @@
+# PDF Oku — imzalı iPhone sürümü üretip TestFlight'a (App Store Connect) yükler.
+# Yalnız elle çalışır (Actions → TestFlight → Run workflow). Mağazaya GÖNDERMEZ; inceleme ayrıca istenir.
+# Gizli değişkenler: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 + kalıcı sertifika IOS_DIST_P12, IOS_DIST_P12_SIFRE, IOS_DIST_CERT_ID (apple_sertifika_kur.py üretir)
+# İmza: kalıcı dağıtım sertifikası (.p12 gizliden) kullanılır, profil her çalıştırmada üretilir; sertifika İPTAL EDİLMEZ (gizliler yoksa geçici sertifika yoluna düşer).
+name: TestFlight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: ios, cancel-in-progress: false }
+jobs:
+  yukle:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      TAKIM: LLNXJX2MK5
+      PROJE: PdfOku
+      PAKETLER: com.celikgames.pdfoku
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: En yeni Xcode (App Store iOS 26 SDK ister)
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_*.app | grep -E 'Xcode_[0-9]+(\.[0-9]+)*\.app$' | sort -V | tail -1)
+          sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+      - name: Java 17 (macOS imajında hazır)
+        run: |
+          echo "JAVA_HOME=${JAVA_HOME_17_arm64:-$JAVA_HOME_17_X64}" >> "$GITHUB_ENV"
+          # Bulut Mac'te bellek bol: Kotlin/Native bağlama 2 GB'a sığmayabilir
+          mkdir -p ~/.gradle && echo "org.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
+      - name: API anahtarı
+        env: { P8: '${{ secrets.ASC_KEY_P8 }}', KID: '${{ secrets.ASC_KEY_ID }}' }
+        run: |
+          [ -n "$P8" ] && [ -n "$KID" ] || { echo "ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8 gizli değişkenleri eksik"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/asc"
+          # Windows'tan gelen CR/BOM vb. temizlenir, PEM baştan kurulur (yalnız base64 gövde alınır)
+          GOVDE=$(printf '%s' "$P8" | tr -d '\r' | sed -n '/BEGIN PRIVATE KEY/,/END PRIVATE KEY/p' | grep -v 'PRIVATE KEY' | tr -cd 'A-Za-z0-9+/=')
+          { echo "-----BEGIN PRIVATE KEY-----"; echo "$GOVDE" | fold -w 64; echo "-----END PRIVATE KEY-----"; } > "$RUNNER_TEMP/asc/AuthKey_$KID.p8"
+          openssl pkey -in "$RUNNER_TEMP/asc/AuthKey_$KID.p8" -noout && echo "anahtar geçerli (${#GOVDE} karakter)" || { echo "anahtar bozuk"; exit 1; }
+          echo "ANAHTAR=$RUNNER_TEMP/asc/AuthKey_$KID.p8" >> "$GITHUB_ENV"
+      - name: Xcode projesi (yapı numarası = 100 + çalıştırma no)
+        run: |
+          chmod +x gradlew
+          brew install xcodegen && cd iosApp && xcodegen generate
+          NO=$((100 + GITHUB_RUN_NUMBER))
+          for p in $(find . -name Info.plist -not -path './build/*'); do /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $NO" "$p"; done
+          echo "yapı numarası: $NO"
+      - name: Arşivle ve TestFlight'a yükle
+        env: { KID: '${{ secrets.ASC_KEY_ID }}', ISS: '${{ secrets.ASC_ISSUER_ID }}', IOS_DIST_P12: '${{ secrets.IOS_DIST_P12 }}', IOS_DIST_P12_SIFRE: '${{ secrets.IOS_DIST_P12_SIFRE }}', IOS_DIST_CERT_ID: '${{ secrets.IOS_DIST_CERT_ID }}' }
+        run: bash iosApp/testflight.sh
