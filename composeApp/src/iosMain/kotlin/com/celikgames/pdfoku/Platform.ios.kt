@@ -94,6 +94,7 @@ actual fun yerelTarih(ms: Long): IntArray {
     return intArrayOf(t.year.toInt(), t.month.toInt(), t.day.toInt(), t.hour.toInt(), t.minute.toInt())
 }
 
+@OptIn(ExperimentalForeignApi::class)
 actual object Dosyalar {
     private val k get() = IosAyar.kopru
     private val klasor: String get() = k?.klasor() ?: ""
