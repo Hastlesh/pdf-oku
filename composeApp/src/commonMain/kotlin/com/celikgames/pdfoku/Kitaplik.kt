@@ -190,7 +190,8 @@ private fun BosDurum(d: UygulamaDurum) {
         horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (d.kayit.belgeler.isEmpty()) "📄" else "🔍", fontSize = 52.sp)
         Spacer(Modifier.height(8.dp))
-        Text(if (d.kayit.belgeler.isEmpty()) "Henüz belge yok" else "Sonuç bulunamadı", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(if (d.kayit.belgeler.isEmpty()) "Henüz belge yok" else "Sonuç bulunamadı", fontWeight = FontWeight.Bold, fontSize = 18.sp,
+            color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(4.dp))
         Text(
             if (d.kayit.belgeler.isEmpty()) "PDF, Word, Excel ya da PowerPoint dosyası aç; fotoğraflarından saniyeler içinde PDF yap. Açtığın belgeler burada listelenir."
