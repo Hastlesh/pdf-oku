@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
         AndroidBaglam.pdfSecici = { turler, s -> pdfSonuc = s; pdfPenceresi.launch(turler) }
         AndroidBaglam.resimSecici = { s -> resimSonuc = s; resimPenceresi.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
         AndroidBaglam.kameraAc = { uri, s -> kameraSonuc = s; runCatching { kameraPenceresi.launch(uri) }.onFailure { s(false) } }
-        runCatching { MobileAds.initialize(this) { AdMob.gecisYukle() } }
+        runCatching { MobileAds.initialize(this) { AdMob.gecisYukle(); AdMob.odulluYukle() } }
         durum = UygulamaDurum(lifecycleScope)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {

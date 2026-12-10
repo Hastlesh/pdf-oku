@@ -77,6 +77,7 @@ actual suspend fun pdfYap(resimler: List<Resim>, ayar: PdfAyari, cikti: String, 
 actual fun ekraniAcikTut(acik: Boolean) {}
 
 actual fun gecisReklami() {}
+actual fun odulluReklam(sonuc: (String) -> Unit) = sonuc("yok")
 
 @Composable
 actual fun ReklamSeridi() {}

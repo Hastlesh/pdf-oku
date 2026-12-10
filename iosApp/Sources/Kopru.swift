@@ -20,10 +20,15 @@ final class Kopru: NSObject, IosKopru, UIDocumentPickerDelegate, PHPickerViewCon
     #if DEBUG
     private let seritBirimi = "ca-app-pub-3940256099942544/2435281174"
     private let gecisBirimi = "ca-app-pub-3940256099942544/4411468910"
+    private let odulluBirimi = "ca-app-pub-3940256099942544/1712485313"
     #else
     private let seritBirimi = "ca-app-pub-6396011409934303/6548003454"
     private let gecisBirimi = "ca-app-pub-6396011409934303/2117803856"
+    private let odulluBirimi = "ca-app-pub-6396011409934303/4411342008"
     #endif
+    private var odullu: GADRewardedAd?
+    private var odulSonuc: ((String) -> Void)?
+    private var odulKazandi = false
     private var reklamBasladi = false
     private var gecis: GADInterstitialAd?
     private var sonGecis = Date.distantPast
@@ -358,7 +363,7 @@ final class Kopru: NSObject, IosKopru, UIDocumentPickerDelegate, PHPickerViewCon
         reklamBasladi = true
         ATTrackingManager.requestTrackingAuthorization { _ in
             DispatchQueue.main.async {
-                GADMobileAds.sharedInstance().start { _ in self.gecisYukle() }
+                GADMobileAds.sharedInstance().start { _ in self.gecisYukle(); self.odulluYukle() }
             }
         }
     }
@@ -378,8 +383,34 @@ final class Kopru: NSObject, IosKopru, UIDocumentPickerDelegate, PHPickerViewCon
         sonGecis = simdi
         r.present(fromRootViewController: v)
     }
-    func adDidDismissFullScreenContent(_ ad: GADFullScreenPresentingAd) { gecis = nil; gecisYukle() }
-    func ad(_ ad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) { gecis = nil; gecisYukle() }
+    // MARK: ödüllü reklam (kullanıcı seçer: Yazıya Çevir için 30 dk sınırsız)
+    private func odulluYukle() {
+        guard !Kopru.gosterim else { return }
+        GADRewardedAd.load(withAdUnitID: odulluBirimi, request: GADRequest()) { reklam, _ in
+            self.odullu = reklam
+            self.odullu?.fullScreenContentDelegate = self
+        }
+    }
+    func odulluGoster(sonuc: @escaping (String) -> Void) {
+        guard let r = odullu, let v = Kopru.ust() else { odulluYukle(); sonuc("yok"); return }
+        odullu = nil
+        odulKazandi = false
+        odulSonuc = sonuc
+        r.present(fromRootViewController: v) { self.odulKazandi = true }
+    }
+
+    func adDidDismissFullScreenContent(_ ad: GADFullScreenPresentingAd) {
+        if ad is GADRewardedAd {
+            let s = odulSonuc; odulSonuc = nil
+            s?(odulKazandi ? "odul" : "vazgecti"); odulluYukle()
+        } else { gecis = nil; gecisYukle() }
+    }
+    func ad(_ ad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        if ad is GADRewardedAd {
+            let s = odulSonuc; odulSonuc = nil
+            s?("yok"); odulluYukle()
+        } else { gecis = nil; gecisYukle() }
+    }
     func seritGorunum() -> UIView {
         if Kopru.gosterim { return UIView() }
         let b = GADBannerView(adSize: GADCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(UIScreen.main.bounds.width))

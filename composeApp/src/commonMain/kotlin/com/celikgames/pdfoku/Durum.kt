@@ -17,6 +17,9 @@ sealed class Ekran {
     data object Ayar : Ekran()
 }
 
+/** Her gün ücretsiz Yazıya Çevir sayısı */
+const val YAZI_UCRETSIZ = 3
+
 enum class Suzgec(val ad: String) { Tumu("Tümü"), Pdf("PDF"), Ofis("Word · Excel"), Son("Son açılanlar"), Favori("Favoriler"), Benim("Oluşturduklarım") }
 
 class UygulamaDurum(private val kapsam: CoroutineScope) {
@@ -215,8 +218,35 @@ class UygulamaDurum(private val kapsam: CoroutineScope) {
 
     fun yaziBasla(kamera: Boolean) {
         if (ekran !is Ekran.Yazi) { yazi = ""; yaziBaslik = "Metin " + varsayilanAd().removePrefix("Tarama ") }
-        if (kamera) Dosyalar.kamera { y -> if (y != null) fotolarOku(listOf(y)) }
-        else Dosyalar.resimSec { l -> if (l.isNotEmpty()) fotolarOku(l) }
+        yaziIzin {
+            if (kamera) Dosyalar.kamera { y -> if (y != null) fotolarOku(listOf(y)) }
+            else Dosyalar.resimSec { l -> if (l.isNotEmpty()) fotolarOku(l) }
+        }
+    }
+
+    /* ---------- Yazıya Çevir hakkı: her gün 3 ücretsiz, sonra isteğe bağlı ödüllü reklamla 30 dk sınırsız ---------- */
+    var odulSor by mutableStateOf<(() -> Unit)?>(null)
+    private fun bugun() = yerelTarih(simdiMs()).let { "${it[0]}-${it[1]}-${it[2]}" }
+    private val sinirsizKalan get() = ((Depo.oku("yaziSinirsiz")?.toLongOrNull() ?: 0L) - simdiMs()).coerceAtLeast(0)
+    private fun yaziIzin(is_: () -> Unit) {
+        val sayi = if (Depo.oku("yaziGun") == bugun()) (Depo.oku("yaziSayi")?.toIntOrNull() ?: 0) else 0
+        if (sinirsizKalan > 0 || sayi < YAZI_UCRETSIZ) {
+            if (sinirsizKalan == 0L) { Depo.yaz("yaziGun", bugun()); Depo.yaz("yaziSayi", (sayi + 1).toString()) }
+            is_(); return
+        }
+        odulSor = is_
+    }
+    /** Kullanıcı "Reklam izle"ye bastı */
+    fun odulIzle() {
+        val is_ = odulSor ?: return
+        odulSor = null
+        odulluReklam { s ->
+            if (s == "odul" || s == "yok") {
+                Depo.yaz("yaziSinirsiz", (simdiMs() + 30 * 60 * 1000L).toString())
+                mesaj = "30 dakika sınırsız Yazıya Çevir açıldı"
+                is_()
+            } else mesaj = "Reklam sonuna kadar izlenmedi"
+        }
     }
 
     private fun fotolarOku(yollar: List<String>) {
@@ -234,7 +264,9 @@ class UygulamaDurum(private val kapsam: CoroutineScope) {
     }
 
     /** Okuyucudan: açık belgenin bir sayfası ya da tamamı */
-    fun pdfYaziyaCevir(dosya: String, ad: String, sayfalar: IntRange) {
+    fun pdfYaziyaCevir(dosya: String, ad: String, sayfalar: IntRange) = yaziIzin { pdfYaziyaCevirAsil(dosya, ad, sayfalar) }
+
+    private fun pdfYaziyaCevirAsil(dosya: String, ad: String, sayfalar: IntRange) {
         yazi = ""; yaziBaslik = ad
         git(Ekran.Yazi)
         kapsam.launch {

@@ -80,6 +80,9 @@ expect fun ekraniAcikTut(acik: Boolean)
 /** Tam ekran geçiş reklamı — sıklık sınırı platform tarafında (en az 2 dk arayla). Gösterim/test modunda hiçbir şey yapmaz. */
 expect fun gecisReklami()
 
+/** Ödüllü reklam (kullanıcı seçer). sonuc: odul | vazgecti | yok (yüklenemedi — kullanıcı cezalandırılmaz) */
+expect fun odulluReklam(sonuc: (String) -> Unit)
+
 /** Kitaplık ekranının altında şerit reklam */
 @Composable
 expect fun ReklamSeridi()

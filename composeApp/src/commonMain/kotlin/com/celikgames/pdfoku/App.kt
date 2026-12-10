@@ -73,6 +73,13 @@ fun App(d: UygulamaDurum) {
                     }
                 })
             }
+            if (d.odulSor != null) AlertDialog(
+                onDismissRequest = { d.odulSor = null },
+                title = { Text("Yazıya Çevir", fontWeight = FontWeight.Bold) },
+                text = { Text("Bugünkü $YAZI_UCRETSIZ ücretsiz Yazıya Çevir hakkını kullandın. Kısa bir reklam izle, 30 dakika boyunca sınırsız kullan.") },
+                confirmButton = { TextButton({ d.odulIzle() }) { Text("Reklam izle") } },
+                dismissButton = { TextButton({ d.odulSor = null }) { Text("Vazgeç") } },
+            )
             if (d.olusturdanCikSor) AlertDialog(
                 onDismissRequest = { d.olusturdanCikSor = false },
                 title = { Text("Çıkılsın mı?") },

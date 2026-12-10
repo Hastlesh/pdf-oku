@@ -71,6 +71,8 @@ interface IosKopru {
     fun tara(sonuc: (List<String>) -> Unit)
     /** Geçiş reklamı (sıklık sınırı Swift'te) */
     fun gecisGoster()
+    /** Ödüllü reklam; sonuc: odul | vazgecti | yok */
+    fun odulluGoster(sonuc: (String) -> Unit)
 }
 
 object IosAyar {
@@ -178,6 +180,10 @@ actual suspend fun pdfYap(resimler: List<Resim>, ayar: PdfAyari, cikti: String, 
 actual fun ekraniAcikTut(acik: Boolean) { UIApplication.sharedApplication.idleTimerDisabled = acik }
 
 actual fun gecisReklami() { if (!gosterimModu()) IosAyar.kopru?.gecisGoster() }
+actual fun odulluReklam(sonuc: (String) -> Unit) {
+    val k = IosAyar.kopru
+    if (k == null || gosterimModu()) sonuc("yok") else k.odulluGoster(sonuc)
+}
 
 internal fun gosterimModu(): Boolean = NSProcessInfo.processInfo.environment["PDF_GOSTERIM"] == "1"
 

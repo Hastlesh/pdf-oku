@@ -334,6 +334,30 @@ object AdMob {
         }
     }
 
+    // Ödüllü (Yazıya Çevir): Android AdMob uygulaması açılınca gerçek birim; şimdilik Google'ın test birimi
+    const val ODULLU = "ca-app-pub-3940256099942544/5224354917"
+    private var odullu: com.google.android.gms.ads.rewarded.RewardedAd? = null
+    fun odulluYukle() {
+        runCatching {
+            com.google.android.gms.ads.rewarded.RewardedAd.load(AndroidBaglam.ctx, ODULLU, AdRequest.Builder().build(),
+                object : com.google.android.gms.ads.rewarded.RewardedAdLoadCallback() {
+                    override fun onAdLoaded(r: com.google.android.gms.ads.rewarded.RewardedAd) { odullu = r }
+                    override fun onAdFailedToLoad(e: com.google.android.gms.ads.LoadAdError) { odullu = null }
+                })
+        }
+    }
+    fun odulluGoster(sonuc: (String) -> Unit) {
+        val a = AndroidBaglam.etkinlik.get(); val r = odullu
+        if (a == null || r == null) { odulluYukle(); sonuc("yok"); return }
+        odullu = null
+        var kazandi = false
+        r.fullScreenContentCallback = object : com.google.android.gms.ads.FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() { odulluYukle(); sonuc(if (kazandi) "odul" else "vazgecti") }
+            override fun onAdFailedToShowFullScreenContent(e: com.google.android.gms.ads.AdError) { odulluYukle(); sonuc("yok") }
+        }
+        runCatching { r.show(a) { kazandi = true } }.onFailure { sonuc("yok") }
+    }
+
     /** En az 2 dk arayla, açılıştan sonraki ilk 1 dk yok */
     fun gecisGoster() {
         val a = AndroidBaglam.etkinlik.get() ?: return
@@ -349,6 +373,7 @@ object AdMob {
 }
 
 actual fun gecisReklami() = AdMob.gecisGoster()
+actual fun odulluReklam(sonuc: (String) -> Unit) = AdMob.odulluGoster(sonuc)
 
 @Composable
 actual fun ReklamSeridi() {
