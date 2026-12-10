@@ -8,6 +8,7 @@ struct PdfOkuApp: App {
     var body: some Scene {
         WindowGroup {
             KotlinEkran().ignoresSafeArea()
+                .onAppear { Kopru.paylasilan.reklamlariBaslat() }
                 .onOpenURL { url in
                     // "Birlikte aç / Paylaş" ile gelen PDF: klasöre kopyala, Kotlin'e bildir
                     DispatchQueue.global().async {
