@@ -318,8 +318,7 @@ actual fun ekraniAcikTut(acik: Boolean) {
 
 object AdMob {
     val SERIT get() = if (BuildConfig.REKLAM_TEST) "ca-app-pub-3940256099942544/9214589741" else BuildConfig.SERIT_BIRIMI
-    // Geçiş: gerçek birim AdMob'da açılınca BuildConfig'e taşınır; o zamana kadar Google'ın test birimi
-    const val GECIS = "ca-app-pub-3940256099942544/1033173712"
+    val GECIS get() = if (BuildConfig.REKLAM_TEST) "ca-app-pub-3940256099942544/1033173712" else BuildConfig.GECIS_BIRIMI
     private var reklam: com.google.android.gms.ads.interstitial.InterstitialAd? = null
     private var son = 0L
     private val acilis = System.currentTimeMillis()

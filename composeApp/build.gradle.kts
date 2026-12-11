@@ -69,10 +69,11 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-        // AdMob "PDF Oku" henüz açılmadı: her iki derlemede Google'ın TEST kimlikleri (açılınca release'e gerçek kimlikler)
-        buildConfigField("boolean", "REKLAM_TEST", "true")
-        buildConfigField("String", "SERIT_BIRIMI", "\"ca-app-pub-3940256099942544/9214589741\"")
-        manifestPlaceholders["admobUygulama"] = "ca-app-pub-3940256099942544~3347511713"
+        // AdMob Android "PDF Oku" (2026-12-11): release gerçek, debug test birimleri
+        buildConfigField("boolean", "REKLAM_TEST", "false")
+        buildConfigField("String", "SERIT_BIRIMI", "\"ca-app-pub-6396011409934303/4348666781\"")
+        buildConfigField("String", "GECIS_BIRIMI", "\"ca-app-pub-6396011409934303/1722503445\"")
+        manifestPlaceholders["admobUygulama"] = "ca-app-pub-6396011409934303~1013278191"
     }
     buildFeatures { buildConfig = true }
     signingConfigs {
@@ -92,6 +93,8 @@ android {
         }
         getByName("debug") {
             applicationIdSuffix = ".deneme"; versionNameSuffix = "-deneme"; manifestPlaceholders["uygAd"] = "PDF Oku K"
+            buildConfigField("boolean", "REKLAM_TEST", "true")
+            manifestPlaceholders["admobUygulama"] = "ca-app-pub-3940256099942544~3347511713"
         }
     }
     compileOptions {
