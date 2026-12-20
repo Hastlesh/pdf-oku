@@ -73,6 +73,8 @@ interface IosKopru {
     fun gecisGoster()
     /** Ödüllü reklam; sonuc: odul | vazgecti | yok */
     fun odulluGoster(sonuc: (String) -> Unit)
+    /** PDFKit ile sayfa kopyala: yollar[i] dosyasının sayfalar[i]. sayfası, donmeler[i] derece ek dönme ("0,90") · dönüş: sayfa sayısı */
+    fun pdfDuzenle(yollar: List<String>, sayfalar: String, donmeler: String, cikti: String): Int
 }
 
 object IosAyar {
@@ -175,6 +177,12 @@ actual suspend fun pdfYap(resimler: List<Resim>, ayar: PdfAyari, cikti: String, 
         ayar.boyut == SayfaBoyu.A4, ayar.kenar, ayar.kalite, Dosyalar.yol(cikti))
     withContext(Dispatchers.Main) { ilerleme(1f) }
     n
+}
+
+actual suspend fun pdfDuzenle(sayfalar: List<DuzenSayfa>, cikti: String): Int = withContext(Dispatchers.IO) {
+    val kp = IosAyar.kopru ?: return@withContext 0
+    kp.pdfDuzenle(sayfalar.map { Dosyalar.yol(it.dosya) }, sayfalar.joinToString(",") { it.sayfa.toString() },
+        sayfalar.joinToString(",") { it.donme.toString() }, Dosyalar.yol(cikti))
 }
 
 actual fun ekraniAcikTut(acik: Boolean) { UIApplication.sharedApplication.idleTimerDisabled = acik }

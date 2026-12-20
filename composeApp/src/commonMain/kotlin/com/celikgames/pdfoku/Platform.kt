@@ -74,6 +74,13 @@ expect suspend fun resimYukle(yol: String, enFazla: Int): ImageBitmap?
 /** Fotoğraflardan PDF yazar (cikti: klasördeki dosya adı). Başarılıysa sayfa sayısı, değilse 0. */
 expect suspend fun pdfYap(resimler: List<Resim>, ayar: PdfAyari, cikti: String, ilerleme: (Float) -> Unit): Int
 
+/**
+ * Var olan PDF sayfalarından yeni PDF yazar (sil / döndür / sırala / çıkar / birleştir).
+ * Sayfalar kopyalanır, resme çevrilmez: yazı seçilebilir kalır, boyut büyümez. Kaynak dosyalar değişmez.
+ * Başarılıysa sayfa sayısı, değilse 0.
+ */
+expect suspend fun pdfDuzenle(sayfalar: List<DuzenSayfa>, cikti: String): Int
+
 /** Okurken ekran kararmasın */
 expect fun ekraniAcikTut(acik: Boolean)
 

@@ -15,6 +15,8 @@ sealed class Ekran {
     data object Olustur : Ekran()
     data object Yazi : Ekran()
     data object Ayar : Ekran()
+    /** Sayfaları düzenle / PDF birleştir */
+    data object Duzenle : Ekran()
 }
 
 /** Her gün ücretsiz Yazıya Çevir sayısı */
@@ -65,6 +67,7 @@ class UygulamaDurum(private val kapsam: CoroutineScope) {
     fun geri(): Boolean {
         if (yigin.isEmpty()) return false
         if (ekran is Ekran.Olustur && resimler.isNotEmpty() && ilerleme == null) { olusturdanCikSor = true; return true }
+        if (ekran is Ekran.Duzenle && duzenDegisti && ilerleme == null) { duzendenCikSor = true; return true }
         val cikan = yigin.removeAt(yigin.lastIndex)
         if (cikan is Ekran.Okuyucu) okuyucuKapandi()
         return true
@@ -94,16 +97,25 @@ class UygulamaDurum(private val kapsam: CoroutineScope) {
     /** Başka uygulamadan "Birlikte aç / Paylaş" ile gelen dosya (zaten klasöre kopyalanmış) */
     fun disaridanGeldi(s: SecilenDosya) { yigin.clear(); ekleVeAc(s, olusturulan = false) }
 
-    private fun ekleVeAc(s: SecilenDosya, olusturulan: Boolean, toplam: Int = 0) {
-        // aynı ad + boyut zaten varsa yenisini silip eskisini aç
-        val ayni = kayit.belgeler.firstOrNull { it.ad == s.ad && it.boyut == s.boyut && it.dosya != s.dosya }
-        if (ayni != null) { Dosyalar.sil(s.dosya); belgeAc(ayni.id); return }
+    private fun ekleVeAc(s: SecilenDosya, olusturulan: Boolean, toplam: Int = 0) = belgeAc(kitapligaEkle(s, olusturulan, toplam).id)
+
+    /** Kitaplığa ekler (açmaz). Aynı ad + boyut zaten varsa yeni kopyayı silip eskisini döndürür. */
+    private fun kitapligaEkle(s: SecilenDosya, olusturulan: Boolean, toplam: Int = 0): Belge {
+        val ayni = kayit.belgeler.firstOrNull {
+            (it.ad == s.ad || it.ad == s.ad.substringBeforeLast('.')) && it.boyut == s.boyut && it.dosya != s.dosya
+        }
+        if (ayni != null) { Dosyalar.sil(s.dosya); return ayni }
         val tur = Turler.tur(s.dosya)
         val ad = s.ad.let { a -> if (Turler.uzanti(a) in Turler.UZANTILAR) a.substringBeforeLast('.') else a }
         val b = Belge(id = "b" + simdiMs() + (100..999).random(), ad = ad, dosya = s.dosya,
             boyut = s.boyut, eklenme = simdiMs(), olusturulan = olusturulan, toplam = toplam, tur = tur)
         guncelle { it.copy(belgeler = listOf(b) + it.belgeler) }
-        belgeAc(b.id)
+        return b
+    }
+
+    /** Birleştirme penceresinden: telefondan PDF seç, kitaplığa ekle (okuyucuyu açmadan) */
+    fun telefondanPdfEkle(sonuc: (String) -> Unit) {
+        Dosyalar.pdfSec { s -> if (s != null) sonuc(kitapligaEkle(s, olusturulan = false).id) }
     }
 
     fun belgeAc(id: String) {
@@ -210,6 +222,97 @@ class UygulamaDurum(private val kapsam: CoroutineScope) {
     }
 
     fun olusturdanCik() { olusturdanCikSor = false; resimler.clear(); yigin.removeAll { it is Ekran.Olustur } }
+
+    /* ---------------- sayfaları düzenle / birleştir ---------------- */
+    val duzen = mutableStateListOf<DuzenSayfa>()
+    var duzenAd by mutableStateOf("")
+    var duzenDegisti by mutableStateOf(false)
+    var duzendenCikSor by mutableStateOf(false)
+    /** Kitaplıktan PDF seçme penceresi: "birlestir" (yeni birleştirme) ya da "ekle" (açık düzenlemeye ekle) */
+    var pdfSecici by mutableStateOf<String?>(null)
+
+    /** Bir PDF'in sayfalarını düzenlemeye başla (Kitaplık menüsü / okuyucu) */
+    fun duzenleBasla(id: String) {
+        val b = belge(id) ?: return
+        duzen.clear(); duzenDegisti = false
+        duzenAd = b.ad + " (düzenlendi)"
+        kapsam.launch {
+            if (!duzeneEkle(listOf(b))) return@launch
+            yigin.removeAll { it is Ekran.Duzenle }
+            git(Ekran.Duzenle)
+        }
+    }
+
+    /** Birden çok PDF'i sırasıyla birleştir */
+    fun birlestirBasla(idler: List<String>) {
+        val liste = idler.mapNotNull { belge(it) }.filter { it.tur == "pdf" }
+        if (liste.size < 2) { mesaj = "Birleştirmek için en az 2 PDF seç"; return }
+        duzen.clear()
+        duzenAd = "Birleştirilmiş " + varsayilanAd().removePrefix("Tarama ")
+        kapsam.launch {
+            if (!duzeneEkle(liste)) return@launch
+            duzenDegisti = true
+            yigin.removeAll { it is Ekran.Duzenle }
+            git(Ekran.Duzenle)
+        }
+    }
+
+    /** Açık düzenlemenin sonuna başka PDF'lerin sayfalarını ekle */
+    fun duzeneBelgeEkle(idler: List<String>) {
+        val liste = idler.mapNotNull { belge(it) }.filter { it.tur == "pdf" }
+        if (liste.isEmpty()) return
+        kapsam.launch { if (duzeneEkle(liste)) duzenDegisti = true }
+    }
+
+    /** Sayfa sayılarını öğrenip listeye ekler; açılamayan (bozuk / şifreli) varsa uyarır */
+    private suspend fun duzeneEkle(liste: List<Belge>): Boolean {
+        mesgul = "Sayfalar hazırlanıyor…"
+        val acilamayan = mutableListOf<String>()
+        for (b in liste) {
+            val p = pdfAc(b.dosya)
+            if (p == null || p.sayfaSayisi == 0) { acilamayan += b.ad; p?.kapat(); continue }
+            val n = p.sayfaSayisi
+            p.kapat()
+            duzen += (0 until n).map { DuzenSayfa(b.dosya, b.ad, it) }
+        }
+        mesgul = null
+        if (acilamayan.isNotEmpty()) mesaj = "Açılamadı (bozuk ya da şifreli): " + acilamayan.joinToString(", ")
+        return duzen.isNotEmpty()
+    }
+
+    fun duzenTasi(i: Int, yon: Int) {
+        val j = i + yon
+        if (i !in duzen.indices || j !in duzen.indices) return
+        val s = duzen[i]; duzen[i] = duzen[j]; duzen[j] = s; duzenDegisti = true
+    }
+    fun duzenDondur(i: Int) { if (i in duzen.indices) { duzen[i] = duzen[i].copy(donme = (duzen[i].donme + 90) % 360); duzenDegisti = true } }
+    fun duzenSil(i: Int) { if (i in duzen.indices && duzen.size > 1) { duzen.removeAt(i); duzenDegisti = true } else if (duzen.size <= 1) mesaj = "PDF'te en az 1 sayfa kalmalı" }
+    /** Sırayı ters çevir */
+    fun duzenTers() { val l = duzen.reversed(); duzen.clear(); duzen += l; duzenDegisti = true }
+
+    fun duzenKaydet() {
+        if (duzen.isEmpty() || ilerleme != null) return
+        val ad = duzenAd.trim().ifEmpty { "Düzenlenmiş " + varsayilanAd().removePrefix("Tarama ") }
+        val dosya = Dosyalar.yeniAd("pdf")
+        val liste = duzen.toList()
+        ilerleme = 0.2f
+        kapsam.launch {
+            val n = runCatching { pdfDuzenle(liste, dosya) }.getOrDefault(0)
+            ilerleme = null
+            if (n > 0) {
+                duzen.clear(); duzenDegisti = false
+                yigin.removeAll { it is Ekran.Duzenle }
+                mesaj = "✅ Yeni PDF hazır: $n sayfa (asıl dosya değişmedi)"
+                ekleVeAc(SecilenDosya(dosya, ad, Dosyalar.boyut(dosya)), olusturulan = false, toplam = n)
+                gecisReklami()
+            } else {
+                Dosyalar.sil(dosya)
+                mesaj = "PDF kaydedilemedi. Belge şifreli ya da bozuk olabilir."
+            }
+        }
+    }
+
+    fun duzendenCik() { duzendenCikSor = false; duzen.clear(); duzenDegisti = false; yigin.removeAll { it is Ekran.Duzenle } }
 
     /* ---------------- yazıya çevir (OCR) ---------------- */
     var yazi by mutableStateOf("")

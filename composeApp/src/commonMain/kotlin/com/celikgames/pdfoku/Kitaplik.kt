@@ -22,6 +22,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesomeMosaic
+import androidx.compose.material.icons.automirrored.rounded.CallMerge
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
@@ -115,6 +117,10 @@ fun KitaplikEkrani(d: UygulamaDurum) {
                     IslemKarti(Icons.Rounded.CameraAlt, "Belge Tara", "Kamerayla PDF", Renk.yesil, Modifier.weight(1f)) { d.taramaBasla() }
                     IslemKarti(Icons.Rounded.TextFields, "Yazıya Çevir", "Fotoğraf → Word", Renk.mor, Modifier.weight(1f)) { d.yazi = ""; d.git(Ekran.Yazi) }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KucukIslem(Icons.AutoMirrored.Rounded.CallMerge, "PDF Birleştir", Modifier.weight(1f)) { d.pdfSecici = "birlestir" }
+                    KucukIslem(Icons.Rounded.AutoAwesomeMosaic, "Sayfa Düzenle", Modifier.weight(1f)) { d.pdfSecici = "duzenle" }
+                }
             }
         }
         if (d.kayit.belgeler.isNotEmpty()) {
@@ -184,6 +190,18 @@ private fun IslemKarti(ikon: ImageVector, baslik: String, alt: String, firca: Br
     }
 }
 
+/** İkincil araç düğmesi (birleştir / sayfa düzenle) */
+@Composable
+private fun KucukIslem(ikon: ImageVector, baslik: String, modifier: Modifier, tik: () -> Unit) {
+    Row(modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface)
+        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+        .clickable(onClick = tik).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(ikon, null, tint = Renk.Kirmizi)
+        Spacer(Modifier.width(8.dp))
+        Text(baslik, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
 @Composable
 private fun BosDurum(d: UygulamaDurum) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surface).padding(28.dp),
@@ -241,6 +259,8 @@ private fun BelgeSatiri(d: UygulamaDurum, b: Belge, menuAcik: Boolean, menuAc: (
                 IconButton(menuAc) { Icon(Icons.Rounded.MoreVert, "Diğer") }
                 DropdownMenu(menuAcik, menuKapat) {
                     DropdownMenuItem({ Text("Paylaş") }, { menuKapat(); d.paylas(b.id) }, leadingIcon = { Icon(Icons.Rounded.Share, null) })
+                    if (b.tur == "pdf") DropdownMenuItem({ Text("Sayfaları düzenle") }, { menuKapat(); d.duzenleBasla(b.id) },
+                        leadingIcon = { Icon(Icons.Rounded.AutoAwesomeMosaic, null) })
                     DropdownMenuItem({ Text("Yeniden adlandır") }, adDegistir, leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, null) })
                     DropdownMenuItem({ Text("Sil", color = Renk.Kirmizi) }, silSor, leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Renk.Kirmizi) })
                 }

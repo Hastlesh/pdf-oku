@@ -262,6 +262,36 @@ actual suspend fun pdfYap(resimler: List<Resim>, ayar: PdfAyari, cikti: String, 
     }
 }
 
+/**
+ * Sayfa düzenle / birleştir (pdfbox-android): sayfalar resme çevrilmeden kopyalanır.
+ * Kalıtsal özellikler (MediaBox, CropBox, Resources, Rotate) yeni sayfaya açıkça yazılır.
+ */
+actual suspend fun pdfDuzenle(sayfalar: List<DuzenSayfa>, cikti: String): Int = withContext(Dispatchers.IO) {
+    com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(AndroidBaglam.ctx)
+    val acik = mutableMapOf<String, com.tom_roush.pdfbox.pdmodel.PDDocument>()
+    val yeni = com.tom_roush.pdfbox.pdmodel.PDDocument()
+    try {
+        for (s in sayfalar) {
+            val kaynak = acik.getOrPut(s.dosya) {
+                com.tom_roush.pdfbox.pdmodel.PDDocument.load(File(Dosyalar.yol(s.dosya))).also { it.isAllSecurityToBeRemoved = true }
+            }
+            val p = kaynak.getPage(s.sayfa)
+            val y = yeni.importPage(p)
+            y.mediaBox = p.mediaBox
+            y.cropBox = p.cropBox
+            y.resources = p.resources
+            y.rotation = ((p.rotation + s.donme) % 360 + 360) % 360
+        }
+        FileOutputStream(File(Dosyalar.yol(cikti))).use { yeni.save(it) }
+        yeni.numberOfPages
+    } catch (_: Throwable) {
+        0
+    } finally {
+        runCatching { yeni.close() }
+        acik.values.forEach { runCatching { it.close() } }
+    }
+}
+
 /* ---------------- yazı tanıma (ML Kit, telefonda) ---------------- */
 private val tanima by lazy { com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS) }
 

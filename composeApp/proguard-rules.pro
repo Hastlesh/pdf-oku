@@ -9,3 +9,8 @@
 # Çökme raporlarında satır numaraları okunabilsin
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# pdfbox-android (sayfa düzenle / birleştir): isteğe bağlı JPEG2000 çözücü yok; sınıflar yansımayla da kullanılıyor
+-dontwarn com.gemalto.jp2.**
+-keep class com.tom_roush.pdfbox.** { *; }
+-keep class com.tom_roush.fontbox.** { *; }

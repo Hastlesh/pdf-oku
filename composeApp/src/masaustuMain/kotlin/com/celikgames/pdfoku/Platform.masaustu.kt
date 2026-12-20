@@ -74,6 +74,23 @@ actual suspend fun resimYukle(yol: String, enFazla: Int): ImageBitmap? = withCon
 
 actual suspend fun pdfYap(resimler: List<Resim>, ayar: PdfAyari, cikti: String, ilerleme: (Float) -> Unit): Int = 0
 
+/** Android'deki pdfbox-android koduyla aynı mantık (PDFBox 3) — masaüstünde gerçek dosya üretip doğrulamak için */
+actual suspend fun pdfDuzenle(sayfalar: List<DuzenSayfa>, cikti: String): Int = withContext(Dispatchers.IO) {
+    val acik = mutableMapOf<String, PDDocument>()
+    val yeni = PDDocument()
+    try {
+        for (s in sayfalar) {
+            val kaynak = acik.getOrPut(s.dosya) { Loader.loadPDF(File(Dosyalar.yol(s.dosya))).also { it.isAllSecurityToBeRemoved = true } }
+            val p = kaynak.getPage(s.sayfa)
+            val y = yeni.importPage(p)
+            y.mediaBox = p.mediaBox; y.cropBox = p.cropBox; y.resources = p.resources
+            y.rotation = ((p.rotation + s.donme) % 360 + 360) % 360
+        }
+        yeni.save(File(Dosyalar.yol(cikti)))
+        yeni.numberOfPages
+    } catch (_: Throwable) { 0 } finally { runCatching { yeni.close() }; acik.values.forEach { runCatching { it.close() } } }
+}
+
 actual fun ekraniAcikTut(acik: Boolean) {}
 
 actual fun gecisReklami() {}

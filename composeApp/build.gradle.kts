@@ -34,6 +34,8 @@ kotlin {
             implementation("com.google.mlkit:text-recognition:16.0.1")
             // Reklam: yalnız kitaplık ekranının altında şerit (okurken ve PDF yaparken reklam yok)
             implementation("com.google.android.gms:play-services-ads:23.6.0")
+            // Sayfa düzenle / PDF birleştir: sayfaları resme çevirmeden kopyalar (Apache PDFBox'ın Android uyarlaması)
+            implementation("com.tom-roush:pdfbox-android:2.0.27.0")
         }
         val masaustuMain by getting {
             dependencies {
@@ -67,8 +69,8 @@ android {
         applicationId = "com.celikgames.pdfoku"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         // AdMob Android "PDF Oku" (2026-12-11): release gerçek, debug test birimleri
         buildConfigField("boolean", "REKLAM_TEST", "false")
         buildConfigField("String", "SERIT_BIRIMI", "\"ca-app-pub-6396011409934303/4348666781\"")

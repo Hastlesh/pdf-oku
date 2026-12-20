@@ -257,6 +257,26 @@ final class Kopru: NSObject, IosKopru, UIDocumentPickerDelegate, PHPickerViewCon
     }
     func pdfKapat(kimlik: Int64) { kilit.lock(); belgeler[kimlik] = nil; kilit.unlock() }
 
+    // MARK: sayfa düzenle / birleştir (PDFKit: sayfalar kopyalanır, resme çevrilmez)
+    func pdfDuzenle(yollar: [String], sayfalar: String, donmeler: String, cikti: String) -> Int32 {
+        let no = sayfalar.split(separator: ",").map { Int($0) ?? 0 }
+        let don = donmeler.split(separator: ",").map { Int($0) ?? 0 }
+        guard no.count == yollar.count, don.count == yollar.count else { return 0 }
+        var acik: [String: PDFDocument] = [:]
+        let yeni = PDFDocument()
+        for (i, yol) in yollar.enumerated() {
+            if acik[yol] == nil {
+                guard let d = PDFDocument(url: URL(fileURLWithPath: yol)), !d.isLocked else { return 0 }
+                acik[yol] = d
+            }
+            guard let p = acik[yol]?.page(at: no[i])?.copy() as? PDFPage else { return 0 }
+            p.rotation = ((p.rotation + don[i]) % 360 + 360) % 360
+            yeni.insert(p, at: yeni.pageCount)
+        }
+        guard yeni.pageCount > 0, yeni.write(to: URL(fileURLWithPath: cikti)) else { return 0 }
+        return Int32(yeni.pageCount)
+    }
+
     // MARK: yazı tanıma (Vision, telefonda, internetsiz)
     private func ocr(_ cg: CGImage) -> String? {
         let istek = VNRecognizeTextRequest()

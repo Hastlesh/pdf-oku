@@ -102,10 +102,25 @@ fun main(args: Array<String>) {
         "05_ayarlar" to { d -> d.git(Ekran.Ayar) },
         "08_yazi" to { d -> d.pdfYaziyaCevir("b.pdf", "Kira Sözleşmesi - sayfa 1", 0..0) },
         "09_yazi_bos" to { d -> d.yazi = ""; d.git(Ekran.Yazi) },
+        "10_birlestir_secici" to { d -> d.pdfSecici = "birlestir" },
+        "11_duzenle" to { d -> d.duzenleBasla("2") },
+        "12_birlestir" to { d -> d.birlestirBasla(listOf("2", "3", "4")) },
         "06_kitaplik_koyu" to { d -> d.ayarla { it.copy(tema = "koyu") } },
         "07_bos" to { d -> d.guncelle { Kayit() } },
     )
     val sec = args.firstOrNull() ?: "hepsi"
+    // Sayfa düzenle / birleştir: gerçek dosya üret ve doğrula (sayfa sayısı, dönme, yazı korunuyor mu)
+    if (sec == "hepsi" || sec == "duzen") runBlocking {
+        val n = pdfDuzenle(listOf(DuzenSayfa("b.pdf", "Kira", 0), DuzenSayfa("c.pdf", "Yemek", 2, 90), DuzenSayfa("b.pdf", "Kira", 3, 270)), "birlesik.pdf")
+        val sonuc = org.apache.pdfbox.Loader.loadPDF(File(Dosyalar.yol("birlesik.pdf"))).use { p ->
+            val yazi = org.apache.pdfbox.text.PDFTextStripper().apply { startPage = 2; endPage = 2 }.getText(p)
+            "sayfa=${p.numberOfPages} donme=${(0 until p.numberOfPages).map { p.getPage(it).rotation }} " +
+                "s2_yazi_var=${yazi.filterNot { it.isWhitespace() }.let { it.contains("YemekTarifleri") && it.contains("Bölüm3") }} boyut=${Dosyalar.boyut("birlesik.pdf")}"
+        }
+        println("DUZEN_TEST dönen=$n $sonuc")
+        val bos = pdfDuzenle(listOf(DuzenSayfa("yok.pdf", "Yok", 0)), "olmaz.pdf")
+        println("DUZEN_TEST olmayan dosya → $bos (0 beklenir)")
+    }
     senaryolar.filterKeys { sec == "hepsi" || it.contains(sec) }.forEach { (ad, kur) ->
         KucukResimler.harita.clear()
         Depo.harita.clear(); Depo.yaz("kayit", JSON.encodeToString(Kayit.serializer(), kitaplik()))

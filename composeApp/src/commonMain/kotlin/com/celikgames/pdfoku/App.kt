@@ -43,6 +43,7 @@ fun App(d: UygulamaDurum) {
                             is Ekran.Olustur -> OlusturEkrani(d)
                             is Ekran.Yazi -> YaziEkrani(d)
                             is Ekran.Ayar -> AyarEkrani(d)
+                            is Ekran.Duzenle -> DuzenleEkrani(d)
                         }
                     }
                 }
@@ -87,6 +88,14 @@ fun App(d: UygulamaDurum) {
                 confirmButton = { TextButton({ d.olusturdanCik() }) { Text("Çık") } },
                 dismissButton = { TextButton({ d.olusturdanCikSor = false }) { Text("Devam et") } },
             )
+            if (d.duzendenCikSor) AlertDialog(
+                onDismissRequest = { d.duzendenCikSor = false },
+                title = { Text("Çıkılsın mı?") },
+                text = { Text("Yaptığın değişiklikler kaydedilmeyecek. Asıl PDF zaten değişmez.") },
+                confirmButton = { TextButton({ d.duzendenCik() }) { Text("Çık") } },
+                dismissButton = { TextButton({ d.duzendenCikSor = false }) { Text("Devam et") } },
+            )
+            d.pdfSecici?.let { PdfSeciciPenceresi(d, it) }
         }
     }
 }

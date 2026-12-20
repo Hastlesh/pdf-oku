@@ -57,5 +57,9 @@ enum class SayfaBoyu(val ad: String) { A4("A4"), Resim("Fotoğraf boyu") }
 
 data class PdfAyari(val filtre: Filtre = Filtre.Renkli, val boyut: SayfaBoyu = SayfaBoyu.A4, val kenar: Boolean = true, val kalite: Int = 85)
 
+/** Sayfa düzenleme / birleştirme: yeni PDF'in bir sayfası = kaynak dosyanın bir sayfası (+ ek dönme) */
+data class DuzenSayfa(val dosya: String, val kaynakAd: String, val sayfa: Int, val donme: Int = 0,
+                      val anahtar: Long = simdiMs() * 1000 + (0..999).random())
+
 /** Dosya seçiminden dönen bilgi: dosya uygulama klasörüne kopyalanmıştır */
 data class SecilenDosya(val dosya: String, val ad: String, val boyut: Long)
